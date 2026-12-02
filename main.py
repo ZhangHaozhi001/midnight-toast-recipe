@@ -18,11 +18,22 @@ RECIPE = (
 
 
 def main() -> None:
+    text = RECIPE.strip()
+    if not text:
+        raise ValueError("recipe text is empty after stripping whitespace")
+    if len(text) > 600:
+        raise ValueError(
+            f"recipe text is {len(text)} chars, over the 600-char limit"
+        )
     out_dir = os.environ.get("MAKEFUN_OUTPUT", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(RECIPE)
+    # Atomic write: write a temp file in the same directory, then replace,
+    # so a crash mid-write never leaves a half-written entry.txt behind.
+    tmp_path = path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp_path, path)
 
 
 if __name__ == "__main__":
